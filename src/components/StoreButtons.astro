@@ -3,7 +3,10 @@ import { apps, type AppKey } from "../config";
 
 interface Props {
   app?: AppKey;
-  /** App Link que abre el botón de Play si la app está instalada; por defecto, el de `app`. */
+  /**
+   * App Link que abre el botón de Play si la app está instalada; por defecto,
+   * el de `app`. `"current"` usa la dirección de la página (404.astro).
+   */
   deepLink?: string;
   /** Insignias centradas con tamaño adaptable para la página de vinculación. */
   sideBySide?: boolean;

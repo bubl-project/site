@@ -1,27 +1,111 @@
 ---
 import Base from "../layouts/Base.astro";
+import StoreButtons from "../components/StoreButtons.astro";
 import { site } from "../config";
+import {
+  APP_PATH_PREFIXES,
+  CARWASH_PATH_PREFIX,
+} from "../scripts/fallback-routes";
+
+// GitHub Pages sirve esta página para toda ruta sin página propia, también
+// para los links de la app de clientes cuando la app no los abrió:
+// src/scripts/fallback-routes.ts decide qué ve cada uno.
+const appPrefixes = [...APP_PATH_PREFIXES];
+const carwashPrefix = CARWASH_PATH_PREFIX;
 ---
 
 <Base
   title={`Página no encontrada — ${site.name}`}
   description="La página que buscas no existe."
 >
+  <Fragment slot="head">
+    <meta name="robots" content="noindex" />
+    {/* Elige la vista por la ruta antes del primer pintado, para que un link
+        de la app no muestre «Página no encontrada» mientras carga el módulo.
+        Es una pista: start() la confirma o la corrige. Sin JS queda la 404. */}
+    <script is:inline define:vars={{ appPrefixes, carwashPrefix }}>
+      const path = location.pathname;
+      const under = (prefix) => path === prefix || path.startsWith(prefix + "/");
+      if (under(carwashPrefix)) document.documentElement.dataset.fallback = "page";
+      else if (appPrefixes.some(under)) document.documentElement.dataset.fallback = "app";
+    </script>
+  </Fragment>
+
   <main class="mx-auto max-w-3xl px-6 py-16 sm:py-24">
-    <a
-      href="/"
-      class="inline-flex items-center gap-2 text-sm text-label hover:text-black mb-8"
-    >
-      ← Volver al inicio
-    </a>
-    <p class="text-sm font-semibold text-secondary uppercase tracking-wider">
-      Error 404
-    </p>
-    <h1 class="mt-4 text-4xl sm:text-5xl font-bold tracking-tight text-black">
-      Página no encontrada
-    </h1>
-    <p class="mt-4 text-sm text-label">
-      La página que buscas no existe o fue movida.
-    </p>
+    <section class="fallback-not-found">
+      <a
+        href="/"
+        class="inline-flex items-center gap-2 text-sm text-label hover:text-black mb-8"
+      >
+        ← Volver al inicio
+      </a>
+      <p class="text-sm font-semibold text-secondary uppercase tracking-wider">
+        Error 404
+      </p>
+      <h1 class="mt-4 text-4xl sm:text-5xl font-bold tracking-tight text-black">
+        Página no encontrada
+      </h1>
+      <p class="mt-4 text-sm text-label">
+        La página que buscas no existe o fue movida.
+      </p>
+    </section>
+
+    <section class="fallback-page text-center">
+      <p class="text-sm text-label" role="status">
+        Abriendo la página del lavadero…
+      </p>
+      {/* Por si el módulo no llega a correr: nadie queda varado acá. */}
+      <a href="/" class="mt-6 inline-flex text-sm text-label hover:text-black">
+        Ir al inicio
+      </a>
+    </section>
+
+    <section class="fallback-app text-center" aria-labelledby="fallback-app-title">
+      {/* El ícono es blanco: va sobre el mosaico de la app, como en la landing. */}
+      <div class="mx-auto grid h-[88px] w-[88px] place-items-center rounded-[22px] bg-thirdly p-1">
+        <img src="/brand/icon.png" alt="" width="80" height="80" class="rounded-[18px]" />
+      </div>
+      <h1
+        id="fallback-app-title"
+        class="mt-8 text-4xl sm:text-5xl font-bold tracking-tight text-black"
+      >
+        Abrilo con Bubl
+      </h1>
+      <p class="mt-4 text-base text-label text-balance">
+        Este link se abre en la app de Bubl. Si todavía no la tenés, descargala:
+      </p>
+      <div class="mt-8">
+        {/* "current": en Android, el botón de Play abre la app en este mismo
+            link si está instalada. */}
+        <StoreButtons deepLink="current" sideBySide />
+      </div>
+      <div class="mt-10 flex items-center justify-center gap-8 text-sm text-label">
+        {/* start() lo muestra cuando hay una página a la que volver. */}
+        <button type="button" data-fallback-back hidden class="hover:text-black">
+          ← Volver
+        </button>
+        <a href="/" class="hover:text-black">Ir al inicio</a>
+      </div>
+    </section>
   </main>
 </Base>
+
+<script>
+  import { start } from "../scripts/fallback-routes";
+
+  start();
+</script>
+
+<style is:global>
+  .fallback-page,
+  .fallback-app {
+    display: none;
+  }
+  html[data-fallback] .fallback-not-found {
+    display: none;
+  }
+  html[data-fallback="page"] .fallback-page,
+  html[data-fallback="app"] .fallback-app {
+    display: block;
+  }
+</style>
