@@ -34,9 +34,17 @@ function init() {
     //
     // Android (Chromium browsers): rewrite the Play badge to an intent:// URL
     // that opens the app when installed and falls back to the store.
-    const { deepLink, androidPackage } = root.dataset;
+    // `current`: the page's own address, on a page served at one of the app's
+    // links (404.astro's «Abrilo con Bubl»), so the app opens where it points.
+    const { androidPackage } = root.dataset;
+    const deepLink =
+      root.dataset.deepLink === "current" ? location.href : root.dataset.deepLink;
     if (platform !== "android" || !deepLink || !androidPackage) return;
     if (!/Chrome\//.test(navigator.userAgent)) return;
+    // In-app browsers (Instagram, Facebook…) are WebViews: their user agent
+    // says Chrome too, plus `wv`, and they may fail on intent:// instead of
+    // following its fallback. The plain store link always works there.
+    if (/\bwv\b/.test(navigator.userAgent)) return;
 
     root
       .querySelectorAll<HTMLAnchorElement>('a[data-store="android"]')
