@@ -70,7 +70,7 @@ After a payment, Pagopar sends the browser to the result URL set in its panel, `
 1. «Confirmando tu pago…». The inline script picks the view before the first paint, as for the app's links.
 2. When the hash passes bubl-api's rule (hex, 16 to 128 characters, any case), one `GET <API>/public/payment-returns/<hash>`, answered within 4 s or abandoned. It sends no credentials and no referrer, and only an `Accept` header: a simple CORS request, with no preflight.
 3. The API answers `{ "data": { "redirectUrl": … } }` only for a payment started on its own environment's bubl-link. The page then `location.replace`s to `<bubl-link>/pago/<hash>`, an address it builds itself, and only when `redirectUrl` is exactly that string. Another host or path, a query, or the other environment's bubl-link is ignored, so the page is never an open redirect.
-4. Anything else (a payment from the app, an unknown or invalid hash, an error, CORS, the 4 s running out) shows «Volvé a tu reserva»:
+4. Anything else (a payment from the app, an unknown or invalid hash, an error, CORS, the 4 s running out) shows «Volvé a tu reserva», also the tab's title from then on:
    - «Pagaste desde la app»: `bublapp://main/activity/list`, the app's activity list. A sandbox app's «Abrir en navegador» lands here.
    - «Reservaste desde la web»: `<bubl-link>/pago/<hash>`, built without the API, for a valid hash only. bubl-link finds the booking there, from the browser's own record or the customer's phone.
    - «Ir al inicio».
@@ -87,7 +87,8 @@ The site has one deploy, so it knows both environments (`RETURN_ENVIRONMENTS`, n
 - Keep the copies in step with bubl-api: the hash rule (`PAYMENT_RETURN_HASH_PATTERN`, `src/api/payments/payment-returns.ts`), the return address (`buildPaymentReturnUrl`, `src/common/utils/public-links.ts`) and the hosts. The tests hold their own copy of the rule, so a change on one side alone fails them.
 - On iOS the AASA leaves `/pagopar/*` to Safari (`"NOT /pagopar/*"` before `"*"`), so an iPhone with the app stays on this page. The app never needed the universal link, and Android's intent filter never claimed the path. Apple's CDN caches the AASA: after a deploy, check that `https://app-site-association.cdn-apple.com/a/v1/app.debubl.com` shows the exclusion, and update or reinstall the app, before testing on an iPhone.
 - GitHub Pages answers with a 404 status, as for every path `404.html` serves; browsers draw and run the page all the same. It's `noindex`.
-- Tests: [`tests/payment-return.test.mjs`](tests/payment-return.test.mjs), [`tests/association.test.mjs`](tests/association.test.mjs) (both association files parse, and which app claims what) and [`tests/fallback-routes.test.mjs`](tests/fallback-routes.test.mjs).
+- This page must run in any browser that pays on bubl-link, so the site's scripts build for bubl-link's oldest browsers (`astro.config.mjs`: Chrome 63, Edge 79, Firefox 78, Safari 14). Astro's default leaves `?.` and `??`, which Chrome before 80 can't parse: the module wouldn't run, and the return would stay on «Confirmando tu pago…». The CSS keeps Astro's default.
+- Tests: [`tests/payment-return.test.mjs`](tests/payment-return.test.mjs), [`tests/association.test.mjs`](tests/association.test.mjs) (both association files parse, and which app claims what), [`tests/fallback-routes.test.mjs`](tests/fallback-routes.test.mjs) and [`tests/build.test.mjs`](tests/build.test.mjs) (the build's target, and `404.astro`'s module built for it parses as ES2018).
 
 ## Verify association files after deploy
 

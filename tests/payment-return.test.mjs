@@ -7,6 +7,7 @@ const {
   RETURN_ENVIRONMENTS,
   RETURN_TIMEOUT_MS,
   APP_ACTIVITY_URL,
+  PAYMENT_CHOICES_TITLE,
   paymentHashFromPath,
   returnEnvironment,
   paymentReturnApiUrl,
@@ -15,7 +16,7 @@ const {
   resolvePaymentReturn,
   startPaymentReturn,
 } = await import("../src/scripts/payment-return.ts");
-const { resolveFallback } = await import("../src/scripts/fallback-routes.ts");
+const { resolveFallback, PAYMENT_VIEW_TITLE } = await import("../src/scripts/fallback-routes.ts");
 
 const HASH = "ab".repeat(32); // 64 hex, as Pagopar's
 const OTHER_HASH = "cd".repeat(32);
@@ -94,6 +95,11 @@ test("environments: each API with its own bubl-link", () => {
   assert.equal(Object.isFrozen(RETURN_ENVIRONMENTS.sandbox), true);
   assert.equal(RETURN_TIMEOUT_MS, 4000);
   assert.equal(APP_ACTIVITY_URL, "bublapp://main/activity/list");
+});
+
+test("titles: «Confirmando tu pago» while it asks, the choices' heading after", () => {
+  assert.equal(PAYMENT_VIEW_TITLE, "Confirmando tu pago — Bubl");
+  assert.equal(PAYMENT_CHOICES_TITLE, "Volvé a tu reserva — Bubl");
 });
 
 test("environment: sandbox only for exactly one ?env=sandbox", () => {
@@ -260,6 +266,7 @@ function fakeWindow({ pathname, search = "" }) {
   const win = {
     location: { pathname, search, replace: (url) => calls.replace.push(url) },
     document: {
+      title: PAYMENT_VIEW_TITLE, // as start() leaves it
       documentElement: { dataset: { fallback: "payment" } },
       querySelector: (selector) => (selector === "[data-payment-web]" ? web : null),
     },
@@ -284,6 +291,7 @@ test("start: a web payment goes back to its page, and the choices never show", a
   assert.deepEqual(urls, [`https://api.debubl.com/public/payment-returns/${HASH}`]);
   assert.deepEqual(calls.replace, [`https://link.debubl.com/pago/${HASH}`]);
   assert.equal("payment" in win.document.documentElement.dataset, false);
+  assert.equal(win.document.title, PAYMENT_VIEW_TITLE);
   assert.equal(web.hidden, true);
 });
 
@@ -293,6 +301,7 @@ test("start: ?env=sandbox asks sandbox's API and goes to sandbox's bubl-link", a
   await startPaymentReturn(win, fetchImpl);
   assert.deepEqual(urls, [`https://api-test.debubl.com/public/payment-returns/${HASH}`]);
   assert.deepEqual(calls.replace, [`https://link-sandbox.debubl.com/pago/${HASH}`]);
+  assert.equal(win.document.title, PAYMENT_VIEW_TITLE);
 });
 
 test("start: without an answer, the choices, with the web payment's page", async () => {
@@ -300,6 +309,7 @@ test("start: without an answer, the choices, with the web payment's page", async
   await startPaymentReturn(win, failing(404));
   assert.deepEqual(calls.replace, []);
   assert.equal(win.document.documentElement.dataset.payment, "choices");
+  assert.equal(win.document.title, PAYMENT_CHOICES_TITLE);
   assert.equal(web.hidden, false);
   assert.equal(web.href, `https://link.debubl.com/pago/${HASH}`);
 });
@@ -309,6 +319,7 @@ test("start: a forged answer shows the choices, and goes nowhere", async () => {
   await startPaymentReturn(win, answering(`https://evil.example/pago/${HASH}`));
   assert.deepEqual(calls.replace, []);
   assert.equal(win.document.documentElement.dataset.payment, "choices");
+  assert.equal(win.document.title, PAYMENT_CHOICES_TITLE);
   assert.equal(web.href, `https://link-sandbox.debubl.com/pago/${HASH}`);
 });
 
@@ -320,6 +331,7 @@ test("start: a path without a valid hash asks nothing, and offers no web page", 
     assert.deepEqual(urls, [], pathname);
     assert.deepEqual(calls.replace, [], pathname);
     assert.equal(win.document.documentElement.dataset.payment, "choices", pathname);
+    assert.equal(win.document.title, PAYMENT_CHOICES_TITLE, pathname);
     assert.equal(web.hidden, true, pathname);
     assert.equal(web.href, "", pathname);
   }
@@ -332,6 +344,7 @@ test("start: by default it asks through the window's fetch", async () => {
   await startPaymentReturn(win);
   assert.equal(urls.length, 1);
   assert.deepEqual(calls.replace, [`https://link.debubl.com/pago/${HASH}`]);
+  assert.equal(win.document.title, PAYMENT_VIEW_TITLE);
 });
 
 test("start: a window without fetch still gets the choices", async () => {
@@ -339,4 +352,5 @@ test("start: a window without fetch still gets the choices", async () => {
   await startPaymentReturn(win);
   assert.deepEqual(calls.replace, []);
   assert.equal(win.document.documentElement.dataset.payment, "choices");
+  assert.equal(win.document.title, PAYMENT_CHOICES_TITLE);
 });

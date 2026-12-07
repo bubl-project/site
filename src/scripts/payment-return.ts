@@ -50,6 +50,9 @@ export const RETURN_TIMEOUT_MS = 4000;
 /** «Mis actividades» in the customer app (bubl-app `linking.ts`: MainStack › ActivityStack › Activities). */
 export const APP_ACTIVITY_URL = "bublapp://main/activity/list";
 
+/** The tab's title once the page offers the choices: their heading, no longer «Confirmando tu pago». */
+export const PAYMENT_CHOICES_TITLE = "Volvé a tu reserva — Bubl";
+
 /**
  * The hash a `/pagopar/<hash>` path carries, or null. The path is
  * `location.pathname`, still percent-encoded, so an encoded character fails
@@ -146,8 +149,9 @@ export async function resolvePaymentReturn(
 /**
  * Runs the return on 404.html, once `start()` (fallback-routes.ts) settled
  * the `payment` view: goes to the payment's page on bubl-link, or shows the
- * choices (`<html data-payment="choices">`). A path without a valid hash asks
- * nothing and offers no web page. `win` is the window; tests pass a fake one.
+ * choices (`<html data-payment="choices">`, and their title). A path without
+ * a valid hash asks nothing and offers no web page. `win` is the window; tests
+ * pass a fake one.
  */
 export async function startPaymentReturn(
   win: Window = window,
@@ -169,5 +173,6 @@ export async function startPaymentReturn(
     web.href = webPaymentPageUrl(env, hash);
     web.hidden = false;
   }
+  document.title = PAYMENT_CHOICES_TITLE;
   document.documentElement.dataset.payment = "choices";
 }
