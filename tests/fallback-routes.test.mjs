@@ -7,6 +7,9 @@ const { resolveFallback, isCarwashSlug, isValidSlug, RESERVED_SLUGS, start } = r
 
 const page = (slug) => ({ kind: "page", url: `https://link.debubl.com/${slug}?app=0` });
 const app = { kind: "app" };
+const payment = { kind: "payment" };
+
+const HASH = "ab".repeat(32); // a Pagopar order hash
 
 /** The path a browser hands the page for a link: resolved, percent-encoded, dot segments gone. */
 const pathOf = (link) => new URL(link, "https://app.debubl.com").pathname;
@@ -102,8 +105,28 @@ test("paths outside the app's get the 404", () => {
     "/terminos/x",
     "/lavadero/lavadero-sol",
     "/x/main/home",
+    "/pagoparx",
+    `/Pagopar/${HASH}`, // Pagopar's return is lowercase, as the app's rule
+    `/pago/${HASH}`, // bubl-link's page, not the site's
+    `/x/pagopar/${HASH}`,
   ]) {
     assert.equal(resolveFallback(path), null, path);
+  }
+});
+
+// --- Pagopar's return (/pagopar/<hash>) ------------------------------------------------------
+
+test("Pagopar's return, a valid hash or not: payment-return.ts takes over", () => {
+  for (const path of [
+    `/pagopar/${HASH}`,
+    `/pagopar/${HASH}/`,
+    pathOf(`/pagopar/${HASH}?env=sandbox`),
+    "/pagopar",
+    "/pagopar/",
+    "/pagopar/xyz",
+    `/pagopar/${HASH}/extra`,
+  ]) {
+    assert.deepEqual(resolveFallback(path), payment, path);
   }
 });
 
@@ -181,6 +204,27 @@ test("start: corrects the inline script's guess for a carwash link the web can't
   start(win);
   assert.equal(win.document.documentElement.dataset.fallback, "app");
   assert.deepEqual(calls.replace, []);
+});
+
+test("start: Pagopar's return shows «Confirmando tu pago…» and hands over", () => {
+  const { win, calls, back, listeners } = fakeWindow({
+    pathname: `/pagopar/${HASH}`,
+    referrer: "https://www.pagopar.com/",
+    historyLength: 3,
+    fallback: "payment",
+  });
+  assert.deepEqual(start(win), payment);
+  assert.equal(win.document.documentElement.dataset.fallback, "payment");
+  assert.equal(win.document.title, "Confirmando tu pago — Bubl");
+  assert.deepEqual(calls.replace, []);
+  assert.equal(back.hidden, true);
+  assert.equal(listeners.click, undefined);
+});
+
+test("start: returns what it resolved, null for the 404", () => {
+  assert.deepEqual(start(fakeWindow({ pathname: "/main/home" }).win), app);
+  assert.deepEqual(start(fakeWindow({ pathname: "/main/lavadero/lavadero-sol" }).win), page("lavadero-sol"));
+  assert.equal(start(fakeWindow({ pathname: "/no-existe" }).win), null);
 });
 
 test("start: any other path keeps the 404", () => {

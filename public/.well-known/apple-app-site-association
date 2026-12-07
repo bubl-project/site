@@ -17,6 +17,7 @@
         "appID": "9QMX75V342.com.mas595.bubl",
         "paths": [
           "NOT /runner/*",
+          "NOT /pagopar/*",
           "*"
         ]
       }

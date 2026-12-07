@@ -5,13 +5,17 @@ import { site } from "../config";
 import {
   APP_PATH_PREFIXES,
   CARWASH_PATH_PREFIX,
+  PAYMENT_RETURN_PREFIX,
 } from "../scripts/fallback-routes";
+import { APP_ACTIVITY_URL } from "../scripts/payment-return";
 
 // GitHub Pages sirve esta página para toda ruta sin página propia, también
-// para los links de la app de clientes cuando la app no los abrió:
-// src/scripts/fallback-routes.ts decide qué ve cada uno.
+// para los links de la app de clientes cuando la app no los abrió y para la
+// vuelta de Pagopar en un navegador: src/scripts/fallback-routes.ts decide
+// qué ve cada uno.
 const appPrefixes = [...APP_PATH_PREFIXES];
 const carwashPrefix = CARWASH_PATH_PREFIX;
+const paymentPrefix = PAYMENT_RETURN_PREFIX;
 ---
 
 <Base
@@ -21,12 +25,14 @@ const carwashPrefix = CARWASH_PATH_PREFIX;
   <Fragment slot="head">
     <meta name="robots" content="noindex" />
     {/* Elige la vista por la ruta antes del primer pintado, para que un link
-        de la app no muestre «Página no encontrada» mientras carga el módulo.
+        de la app, o la vuelta de Pagopar, no muestre «Página no encontrada»
+        mientras carga el módulo.
         Es una pista: start() la confirma o la corrige. Sin JS queda la 404. */}
-    <script is:inline define:vars={{ appPrefixes, carwashPrefix }}>
+    <script is:inline define:vars={{ appPrefixes, carwashPrefix, paymentPrefix }}>
       const path = location.pathname;
       const under = (prefix) => path === prefix || path.startsWith(prefix + "/");
-      if (under(carwashPrefix)) document.documentElement.dataset.fallback = "page";
+      if (under(paymentPrefix)) document.documentElement.dataset.fallback = "payment";
+      else if (under(carwashPrefix)) document.documentElement.dataset.fallback = "page";
       else if (appPrefixes.some(under)) document.documentElement.dataset.fallback = "app";
     </script>
   </Fragment>
@@ -58,6 +64,47 @@ const carwashPrefix = CARWASH_PATH_PREFIX;
       <a href="/" class="mt-6 inline-flex text-sm text-label hover:text-black">
         Ir al inicio
       </a>
+    </section>
+
+    <section class="fallback-payment text-center">
+      {/* Mientras payment-return.ts pregunta a la API adónde volver. */}
+      <div class="payment-checking">
+        <span
+          class="mx-auto block h-10 w-10 animate-spin rounded-full border-4 border-inactive border-t-thirdly"
+          aria-hidden="true"
+        ></span>
+        <p class="mt-6 text-base text-label" role="status">Confirmando tu pago…</p>
+        {/* Por si el módulo no llega a correr: nadie queda varado acá. */}
+        <a href="/" class="mt-6 inline-flex text-sm text-label hover:text-black">
+          Ir al inicio
+        </a>
+      </div>
+
+      {/* Sin respuesta de la API, o un pago que no salió de la web. */}
+      <div class="payment-choices">
+        <div class="mx-auto grid h-[88px] w-[88px] place-items-center rounded-[22px] bg-thirdly p-1">
+          <img src="/brand/icon.png" alt="" width="80" height="80" class="rounded-[18px]" />
+        </div>
+        <h1 class="mt-8 text-4xl sm:text-5xl font-bold tracking-tight text-black">
+          Volvé a tu reserva
+        </h1>
+        <p class="mt-4 text-base text-label text-balance">
+          Elegí dónde hiciste la reserva para ver cómo quedó el pago.
+        </p>
+        <div class="mx-auto mt-8 flex max-w-xs flex-col gap-3">
+          <a href={APP_ACTIVITY_URL} data-payment-app class="payment-action">
+            Pagaste desde la app
+          </a>
+          {/* payment-return.ts le pone la página del pago en bubl-link, y la
+              muestra, solo si el hash es válido. */}
+          <a data-payment-web hidden class="payment-action">
+            Reservaste desde la web
+          </a>
+        </div>
+        <div class="mt-10 text-sm text-label">
+          <a href="/" class="hover:text-black">Ir al inicio</a>
+        </div>
+      </div>
     </section>
 
     <section class="fallback-app text-center" aria-labelledby="fallback-app-title">
@@ -92,20 +139,54 @@ const carwashPrefix = CARWASH_PATH_PREFIX;
 
 <script>
   import { start } from "../scripts/fallback-routes";
+  import { startPaymentReturn } from "../scripts/payment-return";
 
-  start();
+  // Sin await de primer nivel: Safari lo tiene desde la 15.
+  if (start()?.kind === "payment") void startPaymentReturn();
 </script>
 
 <style is:global>
   .fallback-page,
-  .fallback-app {
+  .fallback-app,
+  .fallback-payment {
     display: none;
   }
   html[data-fallback] .fallback-not-found {
     display: none;
   }
   html[data-fallback="page"] .fallback-page,
-  html[data-fallback="app"] .fallback-app {
+  html[data-fallback="app"] .fallback-app,
+  html[data-fallback="payment"] .fallback-payment {
     display: block;
+  }
+
+  /* La vuelta de Pagopar: «Confirmando tu pago…» hasta que payment-return.ts
+     pone data-payment="choices" en <html>, o se va a la página del pago. */
+  .payment-choices,
+  html[data-payment="choices"] .payment-checking {
+    display: none;
+  }
+  html[data-payment="choices"] .payment-choices {
+    display: block;
+  }
+  .payment-action {
+    display: flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 24px;
+    border-radius: 100px;
+    background: var(--ink);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    transition: background 0.2s;
+  }
+  .payment-action:hover {
+    background: #4b279c;
+  }
+  /* display: flex le ganaría a [hidden] (misma especificidad). */
+  .payment-action[hidden] {
+    display: none;
   }
 </style>

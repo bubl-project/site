@@ -20,7 +20,8 @@ const badges = {
 // directo al App Store y el Smart App Banner (Base.astro) ofrece "Abrir" si
 // está instalada.
 export const apps = {
-  // App de clientes: reclama todo el dominio salvo /runner/*.
+  // App de clientes: reclama todo el dominio salvo /runner/* y /pagopar/* (la
+  // vuelta de Pagopar, que intercepta en su WebView).
   customer: {
     name: "Bubl",
     ios: {
