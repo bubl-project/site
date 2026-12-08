@@ -1,9 +1,9 @@
 /**
  * What app.debubl.com does with one of the customer app's links when the app
  * didn't open it: Bubl isn't installed, or the browser kept the link (an
- * in-app browser, or an iPhone set to open the site in Safari). GitHub Pages
- * serves 404.html for every path the site has no page for, and 404.astro runs
- * `start()`:
+ * in-app browser, or an iPhone set to open the site in Safari). The same goes
+ * for Pagopar's return in a browser. GitHub Pages serves 404.html for every
+ * path the site has no page for, and 404.astro runs `start()`:
  *
  * - `/main/lavadero/<slug>` with a valid slug: the carwash's web page, with
  *   `?app=0`. The page then offers the store instead of «Abrir en la app»
@@ -11,9 +11,13 @@
  * - Any other path of the app (`/main`, `/auth`, `/onboarding`), a carwash link
  *   with a slug the web can't use among them: «Abrilo con Bubl», with the
  *   stores. The app opens those too, and says when a carwash isn't available.
+ * - `/pagopar/<hash>`, Pagopar's return: «Confirmando tu pago…», then
+ *   payment-return.ts sends a web payment back to its page on bubl-link, or
+ *   offers the choices. The app intercepts it in its WebView, and neither the
+ *   AASA nor the Android intent filter claims it.
  * - Anything else: the 404.
  *
- * The app keeps opening these links itself: the AASA and the Android intent
+ * The app keeps opening its links itself: the AASA and the Android intent
  * filter claim them, so a phone with Bubl never loads this page for them.
  *
  * No imports, so node:test loads it as it is (tests/fallback-routes.test.mjs).
@@ -22,7 +26,8 @@
 /**
  * The paths the customer app claims on Android (bubl-app `AndroidManifest.xml`,
  * `pathPrefix`) and routes (`src/navigation/linking.ts`). iOS claims every path
- * but `/runner/*`; these are the ones that mean something in the app.
+ * but `/runner/*` and `/pagopar/*`; these are the ones that mean something in
+ * the app.
  */
 export const APP_PATH_PREFIXES: readonly string[] = Object.freeze(["/main", "/auth", "/onboarding"]);
 
@@ -40,6 +45,15 @@ const APP_FAILED_QUERY = "app=0";
 
 /** The tab's title on «Abrilo con Bubl». */
 export const APP_VIEW_TITLE = "Abrilo con Bubl";
+
+/**
+ * Pagopar's return, `/pagopar/<hash>` (its panel's result URL). Not one of
+ * the app's links: payment-return.ts handles it.
+ */
+export const PAYMENT_RETURN_PREFIX = "/pagopar";
+
+/** The tab's title on Pagopar's return. */
+export const PAYMENT_VIEW_TITLE = "Confirmando tu pago — Bubl";
 
 // --- Slug rules: bubl-api `src/common/utils/slug.ts`. Keep them identical. ---
 
@@ -131,13 +145,20 @@ export function carwashPageUrl(slug: string): string {
 }
 
 export type Fallback =
+  /** Pagopar's return: payment-return.ts takes over. */
+  | { kind: "payment" }
   /** Go to the carwash's web page. */
   | { kind: "page"; url: string }
   /** Show «Abrilo con Bubl». */
   | { kind: "app" };
 
-/** What a path the site has no page for gets, or null for the 404. */
+/**
+ * What a path the site has no page for gets, or null for the 404. Anything
+ * under `/pagopar` is the return, a valid hash or not: payment-return.ts
+ * checks it, and nobody coming back from a payment lands on the 404.
+ */
 export function resolveFallback(pathname: string): Fallback | null {
+  if (isUnder(pathname, PAYMENT_RETURN_PREFIX)) return { kind: "payment" };
   const slug = carwashSlugFromPath(pathname);
   if (slug) return { kind: "page", url: carwashPageUrl(slug) };
   return isAppPath(pathname) ? { kind: "app" } : null;
@@ -147,35 +168,44 @@ export function resolveFallback(pathname: string): Fallback | null {
 
 /**
  * Which view 404.html shows, on `<html data-fallback>`: `page` while it goes
- * to the carwash's page, `app` for «Abrilo con Bubl», none for the 404. An
- * inline script in 404.astro guesses it from the path before the first paint
- * (`page` for anything under `/main/lavadero`); `start()` settles it.
+ * to the carwash's page, `app` for «Abrilo con Bubl», `payment` for Pagopar's
+ * return, none for the 404. An inline script in 404.astro guesses it from the
+ * path before the first paint (`payment` for anything under `/pagopar`, `page`
+ * for anything under `/main/lavadero`); `start()` settles it.
  */
 export type FallbackView = Fallback["kind"];
 
 /**
  * Runs the fallback on 404.html: goes to the carwash's page, or settles the
- * view and wires «Volver». `win` is the window; tests pass a fake one.
+ * view and wires «Volver». Returns what it resolved, so 404.astro starts
+ * Pagopar's return (payment-return.ts) for `payment`. `win` is the window;
+ * tests pass a fake one.
  */
-export function start(win: Window = window): void {
+export function start(win: Window = window): Fallback | null {
   const { document, location } = win;
   const root = document.documentElement;
   const fallback = resolveFallback(location.pathname);
 
   if (!fallback) {
     delete root.dataset.fallback;
-    return;
+    return null;
   }
   root.dataset.fallback = fallback.kind;
+
+  if (fallback.kind === "payment") {
+    document.title = PAYMENT_VIEW_TITLE;
+    return fallback;
+  }
 
   if (fallback.kind === "page") {
     // replace(): "back" from the carwash's page skips this one.
     location.replace(fallback.url);
-    return;
+    return fallback;
   }
 
   document.title = APP_VIEW_TITLE;
   wireBack(win);
+  return fallback;
 }
 
 /**
