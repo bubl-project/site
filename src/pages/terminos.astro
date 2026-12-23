@@ -1,5 +1,6 @@
 ---
 import Legal from "../layouts/Legal.astro";
+import { nextTerms } from "../config";
 ---
 
 <Legal
@@ -7,6 +8,18 @@ import Legal from "../layouts/Legal.astro";
   description="Términos de uso del servicio Bubl."
   updated="16 de abril de 2026"
 >
+  <section
+    aria-label="Próximos cambios"
+    class="mb-10 rounded-xl border border-border bg-background p-6"
+  >
+    <p class="!mb-0">
+      <strong class="text-black">
+        Estos Términos cambian el {nextTerms.effectiveDate}.
+      </strong>
+      <a href={nextTerms.path}>Lee la próxima versión y qué cambia</a>.
+    </p>
+  </section>
+
   <p>
     Estos Términos y Condiciones ("Términos") regulan el acceso y uso de la
     aplicación móvil, el sitio web y demás servicios digitales operados por
