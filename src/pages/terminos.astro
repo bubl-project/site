@@ -1,25 +1,12 @@
 ---
 import Legal from "../layouts/Legal.astro";
-import { nextTerms } from "../config";
 ---
 
 <Legal
   title="Términos y Condiciones"
   description="Términos de uso del servicio Bubl."
-  updated="16 de abril de 2026"
+  updated="1 de enero de 2027"
 >
-  <section
-    aria-label="Próximos cambios"
-    class="mb-10 rounded-xl border border-border bg-background p-6"
-  >
-    <p class="!mb-0">
-      <strong class="text-black">
-        Estos Términos cambian el {nextTerms.effectiveDate}.
-      </strong>
-      <a href={nextTerms.path}>Lee la próxima versión y qué cambia</a>.
-    </p>
-  </section>
-
   <p>
     Estos Términos y Condiciones ("Términos") regulan el acceso y uso de la
     aplicación móvil, el sitio web y demás servicios digitales operados por
@@ -513,9 +500,26 @@ import { nextTerms } from "../config";
     </li>
     <li>
       Si un servicio no se ejecuta por causas atribuibles a Bubl, al Runner o
-      al Prestador, gestionaremos el reembolso correspondiente por el mismo
-      medio de pago utilizado. Los reembolsos se acreditan en los plazos que
-      establezca el procesador de pago correspondiente.
+      al Prestador, te reembolsaremos el total que hayas pagado por esa
+      Reserva.
+    </li>
+    <li>
+      Los reembolsos de Reservas hechas y pagadas desde la app se acreditan en
+      el acto en tu Saldo Bubl, cualquiera sea el medio de pago utilizado. Si
+      prefieres que un reembolso de un pago con tarjeta o QR no quede como
+      saldo, podrás pedir su devolución dentro de los treinta (30) días
+      corridos, conforme a la sección&nbsp;20.
+    </li>
+    <li>
+      Los reembolsos de Reservas hechas fuera de la app se gestionan por el
+      medio de pago utilizado, en los plazos que establezca el procesador de
+      pago o la entidad emisora correspondiente. Si ese medio no lo permite,
+      los hacemos por transferencia bancaria a una cuenta de tu titularidad.
+    </li>
+    <li>
+      Las Reservas que se pagan en efectivo se abonan al Prestador al
+      finalizar el servicio, por lo que su cancelación previa no genera un
+      reembolso.
     </li>
     <li>
       Las disputas sobre cargos o calidad del servicio podrán reportarse por
@@ -742,6 +746,11 @@ import { nextTerms } from "../config";
     obligaciones pendientes (por ejemplo, pagos por servicios ya ejecutados).
   </p>
   <p>
+    Si tu cuenta tiene Saldo Bubl o una devolución en curso, antes de
+    eliminarla podrás usar el saldo, pedir su devolución o contactar a nuestro
+    soporte, conforme a la sección&nbsp;20.
+  </p>
+  <p>
     <strong>Datos tras la eliminación.</strong> Al eliminar tu cuenta, Bubl
     procederá a suprimir tus datos personales conforme a lo establecido en la
     <a href="/privacidad">Política de Privacidad</a> y en la normativa
@@ -827,7 +836,88 @@ import { nextTerms } from "../config";
     </li>
   </ul>
 
-  <h2>20. Contacto</h2>
+  <h2>20. Saldo Bubl</h2>
+  <ul>
+    <li>
+      <strong>Qué es</strong>: el Saldo Bubl es un saldo a tu favor en la
+      Plataforma, expresado en guaraníes. Representa el importe que Bubl te
+      adeuda por los reembolsos de Reservas que pagaste desde la app. No es
+      una cuenta bancaria ni dinero electrónico, no genera intereses y no se
+      puede cargar con dinero.
+    </li>
+    <li>
+      <strong>Cuándo se acredita</strong>: cuando corresponde un reembolso de
+      una Reserva hecha y pagada desde la app, sea que canceles tú o el
+      Prestador, el importe se acredita en el acto en tu Saldo Bubl, y te
+      avisamos. Si cancelas tú, rigen las condiciones de cancelación
+      informadas al confirmar la Reserva, conforme a la sección&nbsp;10.
+    </li>
+    <li>
+      <strong>Importe</strong>: se acredita lo que efectivamente pagaste. Los
+      descuentos y cupones aplicados no se convierten en saldo.
+    </li>
+    <li>
+      <strong>Uso</strong>: podrás usar el Saldo Bubl para pagar Reservas
+      desde la app con los Prestadores que lo acepten. Paga el total de la
+      Reserva y no se combina con otro medio de pago. Si no alcanza, podrás
+      elegir otro medio.
+    </li>
+    <li>
+      <strong>Reservas pagadas con Saldo Bubl</strong>: si corresponde un
+      reembolso, el importe vuelve siempre al Saldo Bubl.
+    </li>
+    <li>
+      <strong>Devolución al medio de pago original</strong>: podrás pedir
+      desde la app, una sola vez por reembolso y dentro de los treinta (30)
+      días corridos desde que se acreditó, que un reembolso de un pago con
+      tarjeta o QR salga de tu Saldo Bubl y vuelva a ti. Se devuelve completo,
+      siempre que tu saldo lo cubra en ese momento. Un pago con tarjeta se
+      revierte a través del procesador de pago, en los plazos que este y la
+      entidad emisora establezcan. Lo que el procesador no permite revertir,
+      como un pago con QR, lo devuelve nuestro soporte por transferencia
+      bancaria a una cuenta de tu titularidad. Si la devolución no puede
+      completarse, el importe volverá a tu Saldo Bubl, te avisaremos y podrás
+      contactar a nuestro soporte.
+    </li>
+    <li>
+      <strong>Personal e intransferible</strong>: el Saldo Bubl pertenece a tu
+      Cuenta. No se retira en efectivo ni se transfiere a otra persona o
+      Cuenta, salvo la devolución prevista en esta sección.
+    </li>
+    <li>
+      <strong>Vencimiento</strong>: el Saldo Bubl no vence.
+    </li>
+    <li>
+      <strong>Movimientos y correcciones</strong>: podrás consultar en la app
+      tu saldo y cada movimiento. Bubl podrá corregir un importe acreditado
+      por error, y la corrección quedará visible entre tus movimientos. Un
+      reembolso corregido, aunque sea en parte, queda como saldo. Si no estás
+      de acuerdo, podrás reclamar por los canales de soporte.
+    </li>
+    <li>
+      <strong>Eliminación de la Cuenta</strong>: mientras tengas Saldo Bubl o
+      una devolución en curso, la Cuenta no se podrá eliminar desde la app.
+      Nuestro soporte te ayudará a resolverlo.
+    </li>
+    <li>
+      <strong>Uso indebido</strong>: el uso fraudulento del Saldo Bubl podrá
+      dar lugar a la corrección de los movimientos afectados y a las medidas
+      previstas en las secciones&nbsp;3 y 11.
+    </li>
+    <li>
+      <strong>Disponibilidad</strong>: esta sección, y el reembolso al Saldo
+      Bubl de la sección&nbsp;10, se aplican desde que el Saldo Bubl esté
+      habilitado en la app. Hasta entonces, los reembolsos se gestionan por el
+      medio de pago original y, si ese medio no lo permite, por transferencia
+      bancaria a una cuenta de tu titularidad.
+    </li>
+    <li>
+      <strong>Tus derechos</strong>: nada en esta sección limita los derechos
+      que la Ley N.º 1334/98 te reconoce, conforme a la sección&nbsp;14.
+    </li>
+  </ul>
+
+  <h2>21. Contacto</h2>
   <p>
     Dudas, consultas o reclamos:
     <a href="mailto:info@mas595.com">info@mas595.com</a>.<br />

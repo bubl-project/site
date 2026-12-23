@@ -55,12 +55,3 @@ export const apps = {
 };
 
 export type AppKey = keyof typeof apps;
-
-/**
- * La próxima versión de los Términos de los clientes, publicada antes de regir
- * (/terminos la anuncia arriba).
- */
-export const nextTerms = {
-  path: "/terminos/proxima-version/",
-  effectiveDate: "1 de enero de 2027",
-} as const;
